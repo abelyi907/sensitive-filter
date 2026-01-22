@@ -5,6 +5,7 @@ import (
 	"log"
 	"os"
 	"strings"
+	"time"
 	"unicode"
 )
 
@@ -178,5 +179,35 @@ func (swc *SensitiveWordChecker) LoadFromTextFile(filepath string) {
 		log.Printf("加载敏感词库失败: %v\n", err)
 		return
 	}
+	// 监控词库变化，若词库有变化，则重新加载
+	go func() {
+		for {
+			fileInfo, err := os.Stat(filepath)
+			if err != nil {
+				log.Printf("无法获取文件信息: %v\n", err)
+				continue
+			}
+			modTime := fileInfo.ModTime()
+			time.Sleep(time.Second * 2)
+			newFileInfo, err := os.Stat(filepath)
+			if err != nil {
+				log.Printf("无法获取文件信息: %v\n", err)
+				continue
+			}
+			newModTime := newFileInfo.ModTime()
+			if modTime != newModTime {
+				log.Println("敏感词库已更新，重新加载词库...")
+				// 复制一颗树出来，加载完成后，再赋给原树，避免加载过程中出现错误，防止并发访问
+				swcNew := SensitiveChecker.New()
+				err = swcNew.LoadFromFile(filepath)
+				if err != nil {
+					log.Printf("加载敏感词库变化后重新加载失败: %v\n", err)
+					continue
+				}
+				// 赋给原树
+				swc = swcNew
+			}
+		}
+	}()
 
 }
