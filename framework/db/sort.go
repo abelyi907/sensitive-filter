@@ -1,14 +1,8 @@
-/**
- * @Author: yinxi
- * @Date: 2023/8/31 18:04
- * @Description: 排序
- *
- * Copyright (c) 2023 by MK Game Studio, All Rights Reserved.
- */
 package db
 
 import (
 	"fmt"
+
 	"gorm.io/gorm"
 )
 

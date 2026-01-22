@@ -1,18 +1,12 @@
-/**
- * @Author: yinxi
- * @Date: 2023/8/28 13:48
- * @Description: JWT 封装，其中聚合了 Redis 存取
- *
- * Copyright (c) 2023 by MK Game Studio, All Rights Reserved.
- */
 package jwt
 
 import (
 	"Server/framework/redis"
 	"fmt"
+	"time"
+
 	"github.com/gogf/gf/v2/util/gconv"
 	"github.com/golang-jwt/jwt/v4"
-	"time"
 )
 
 const TokenPrefix = "token"

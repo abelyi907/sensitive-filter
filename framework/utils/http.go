@@ -1,10 +1,3 @@
-/**
- * @Author: yinxi
- * @Date: 2023/10/9 14:14
- * @Description:
- *
- * Copyright (c) 2023 by MK Game Studio, All Rights Reserved.
- */
 package utils
 
 import (

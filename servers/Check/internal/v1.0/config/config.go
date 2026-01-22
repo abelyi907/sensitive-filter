@@ -1,10 +1,3 @@
-/**
- * @Author: yinxi
- * @Date: 2023/8/28 13:22
- * @Description: 开放平台服务器配置
- *
- * Copyright (c) 2023 by MK Game Studio, All Rights Reserved.
- */
 package config
 
 import (

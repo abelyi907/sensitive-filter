@@ -1,18 +1,12 @@
-/**
- * @Author: Abel
- * @Date: 2025/03/31 19:29
- * @Description:
- *
- * Copyright (c) 2023 by MK Game Studio, All Rights Reserved.
- */
 package db
 
 import (
 	"database/sql/driver"
 	"fmt"
+	"time"
+
 	"github.com/gogf/gf/v2/os/gtime"
 	"gorm.io/plugin/soft_delete"
-	"time"
 )
 
 // 数据表共有字段：创建时间、更新时间、软删时间

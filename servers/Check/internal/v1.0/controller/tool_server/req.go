@@ -1,10 +1,3 @@
-/**
- * @Author: Abel
- * @Date: 2023/10/19 10:17
- * @Description:
- *
- * Copyright (c) 2023 by MK Game Studio, All Rights Reserved.
- */
 package tool_server
 
 import "Server/framework/db"

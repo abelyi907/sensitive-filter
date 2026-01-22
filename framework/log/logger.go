@@ -1,10 +1,3 @@
-/**
- * @Author: yinxi
- * @Date: 2023/8/28 11:54
- * @Description: 日志系统记录器
- *
- * Copyright (c) 2023 by MK Game Studio, All Rights Reserved.
- */
 package log
 
 import (

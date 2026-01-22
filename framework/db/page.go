@@ -1,15 +1,9 @@
-/**
- * @Author: yinxi
- * @Date: 2023/8/30 21:57
- * @Description: 分页
- *
- * Copyright (c) 2023 by MK Game Studio, All Rights Reserved.
- */
 package db
 
 import (
-	"gorm.io/gorm"
 	"math"
+
+	"gorm.io/gorm"
 )
 
 const DefaultPageSize = 20

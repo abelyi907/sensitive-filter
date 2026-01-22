@@ -1,10 +1,3 @@
-/**
- * @Author: wyj
- * @Date: 2023/11/29 10:29
- * @Description:
- *
- * Copyright (c) 2023 by MK Game Studio, All Rights Reserved.
- */
 package middleware
 
 import (

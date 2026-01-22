@@ -1,19 +1,13 @@
-/**
- * @Author: yinxi
- * @Date: 2023/8/31 14:47
- * @Description: 模糊搜索
- *
- * Copyright (c) 2023 by MK Game Studio, All Rights Reserved.
- */
 package db
 
 import (
 	"fmt"
+	"reflect"
+	"strings"
+
 	"github.com/gogf/gf/v2/text/gstr"
 	"github.com/gogf/gf/v2/util/gconv"
 	"gorm.io/gorm"
-	"reflect"
-	"strings"
 )
 
 // 模糊搜索请求参数结构

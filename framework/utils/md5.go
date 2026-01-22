@@ -1,24 +1,18 @@
-/**
- * @Author: yinxi
- * @Date: 2023/8/29 11:35
- * @Description: MD5工具
- *
- * Copyright (c) 2023 by MK Game Studio, All Rights Reserved.
- */
 package utils
 
 import (
 	"crypto/md5"
 	"encoding/hex"
 	"errors"
-	"github.com/gogf/gf/v2/crypto/gmd5"
-	"github.com/gogf/gf/v2/util/gconv"
-	"github.com/gogf/gf/v2/util/guid"
 	"math/rand"
 	url2 "net/url"
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/gogf/gf/v2/crypto/gmd5"
+	"github.com/gogf/gf/v2/util/gconv"
+	"github.com/gogf/gf/v2/util/guid"
 )
 
 func MD5String(str string) string {

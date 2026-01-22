@@ -1,10 +1,3 @@
-/**
- * @Author: yinxi
- * @Date: 2023/9/28 21:11
- * @Description:
- *
- * Copyright (c) 2023 by MK Game Studio, All Rights Reserved.
- */
 package router
 
 import (
@@ -20,20 +13,8 @@ import (
 func NewRouter() *gin.Engine {
 	gin.SetMode(config.Config.App.GinMode)
 
-	// if err := sentry.Init(sentry.ClientOptions{
-	// 	Dsn:              utils.GetEnvString("SentryDns"),
-	// 	EnableTracing:    true,
-	// 	TracesSampleRate: 1.0,
-	// }); err != nil {
-	// 	fmt.Printf("Sentry initialization failed: %v\n", err)
-	// }
-
 	// 根路由及通用中间件
 	r := gin.New()
-
-	// r.Use(sentrygin.New(sentrygin.Options{
-	// 	Repanic: true,
-	// }))
 
 	r.Use(fMiddleware.Recovery())
 	// r.Use(fMiddleware.Logger())

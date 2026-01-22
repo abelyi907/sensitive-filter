@@ -1,10 +1,3 @@
-/**
- * @Author: yinxi
- * @Date: 2023/8/28 11:49
- * @Description: 日志系统的配置结构
- *
- * Copyright (c) 2023 by MK Game Studio, All Rights Reserved.
- */
 package log
 
 type Config struct {

@@ -1,10 +1,3 @@
-/**
- * @Author: yinxi
- * @Date: 2023/8/28 13:48
- * @Description: 封装 Redis 客户端
- *
- * Copyright (c) 2023 by MK Game Studio, All Rights Reserved.
- */
 package redis
 
 import (

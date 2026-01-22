@@ -1,18 +1,12 @@
-/**
- * @Author: yinxi
- * @Date: 2023/9/1 14:28
- * @Description: GORM 日志记录器
- *
- * Copyright (c) 2023 by MK Game Studio, All Rights Reserved.
- */
 package log
 
 import (
 	"context"
 	"fmt"
+	"time"
+
 	"github.com/gogf/gf/v2/util/gconv"
 	"gorm.io/gorm/logger"
-	"time"
 )
 
 type GormLogger struct {

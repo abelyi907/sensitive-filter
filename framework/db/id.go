@@ -1,10 +1,3 @@
-/**
- * @Author: yinxi
- * @Date: 2023/9/1 12:51
- * @Description: 通用ID请求结构
- *
- * Copyright (c) 2023 by MK Game Studio, All Rights Reserved.
- */
 package db
 
 import "gorm.io/gorm"

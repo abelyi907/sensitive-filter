@@ -1,10 +1,3 @@
-/**
- * @Author: yinxi
- * @Date: 2023/8/31 18:49
- * @Description: 查询列表，集成模糊查询、排序、分页
- *
- * Copyright (c) 2023 by MK Game Studio, All Rights Reserved.
- */
 package db
 
 import (

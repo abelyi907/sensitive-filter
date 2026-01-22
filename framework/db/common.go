@@ -1,10 +1,3 @@
-/**
- * @Author: yinxi
- * @Date: 2023/8/31 20:46
- * @Description: 工具类公共方法
- *
- * Copyright (c) 2023 by MK Game Studio, All Rights Reserved.
- */
 package db
 
 import (
@@ -17,8 +10,7 @@ import (
 )
 
 /**
- * Exists
- *  @Description: 根据指定字段判断记录是否存在
+ *  *  @Description: 根据指定字段判断记录是否存在
  *  @param tx
  *  @param m
  *  @param key
@@ -33,7 +25,7 @@ func Exists(tx *gorm.DB, m ISearchModel, key string, val any) bool {
 }
 
 /**
- * First
+ *
  *  @Description: 根据指定字段获取一条记录
  *  @param tx
  *  @param m

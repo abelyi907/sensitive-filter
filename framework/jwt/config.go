@@ -1,10 +1,3 @@
-/**
- * @Author: yinxi
- * @Date: 2023/8/28 13:49
- * @Description: JWT配置结构
- *
- * Copyright (c) 2023 by MK Game Studio, All Rights Reserved.
- */
 package jwt
 
 type Config struct {

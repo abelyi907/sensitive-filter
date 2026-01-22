@@ -1,10 +1,3 @@
-/**
- * @Author: yinxi
- * @Date: 2023/8/28 18:09
- * @Description: 跨域中间件
- *
- * Copyright (c) 2023 by MK Game Studio, All Rights Reserved.
- */
 package middleware
 
 import (
