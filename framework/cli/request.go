@@ -50,8 +50,8 @@ func RequestStart(ctx *gin.Context) {
 	}
 	trackId := "[" + request.GetTrackId(ctx) + "] "
 	if method != "OPTIONS" {
-		logger.Console.WithFields(fields).Info(trackId + "接收到请求")
-		logger.File.WithFields(fields).Info(trackId + "接收到请求")
+		logger.Console.WithFields(fields).Info(trackId + "[接收到请求]")
+		logger.File.WithFields(fields).Info(trackId + "[接收到请求]")
 	}
 
 	ctx.Request.Body = io.NopCloser(bytes.NewBuffer(dataByte)) // 下层还能读取
@@ -90,7 +90,7 @@ func RequestEnd(ctx *gin.Context, res string) {
 	endTime := time.Now()
 	startTime, getFlag := ctx.Get("start_time")
 	if getFlag {
-		duration = fmt.Sprintf("%vms", endTime.Sub(gtime.NewFromStr(gconv.String(startTime)).Time).Milliseconds())
+		duration = fmt.Sprintf("%v ms ", endTime.Sub(gtime.NewFromStr(gconv.String(startTime)).Time).Milliseconds())
 	}
 
 	status := ctx.Writer.Status()
@@ -105,7 +105,7 @@ func RequestEnd(ctx *gin.Context, res string) {
 		"method": method,
 		"uri":    ctx.Request.RequestURI,
 	}
-	trackId := "[" + request.GetTrackId(ctx) + "] [" + duration + "]"
+	trackId := "[" + request.GetTrackId(ctx) + "] "
 	if method != "OPTIONS" {
 		id := GetAttrForCtx(ctx, "log_track_id")
 		if (method == "POST" || method == "PUT" || method == "DELETE") && gconv.Int(id) > 0 {
@@ -113,11 +113,11 @@ func RequestEnd(ctx *gin.Context, res string) {
 		}
 
 		if status == http.StatusOK {
-			logger.Console.WithFields(fields).Info(trackId + "处理请求成功")
-			logger.File.WithFields(fields).Info(trackId + "处理请求成功")
+			logger.Console.WithFields(fields).Info(trackId + "[处理请求成功] " + duration)
+			logger.File.WithFields(fields).Info(trackId + "[处理请求成功] " + duration)
 		} else {
-			logger.Console.WithFields(fields).Warn(trackId + "处理请求失败")
-			logger.File.WithFields(fields).Warn(trackId + "处理请求失败")
+			logger.Console.WithFields(fields).Warn(trackId + "[处理请求失败] " + duration)
+			logger.File.WithFields(fields).Warn(trackId + "[处理请求失败] " + duration)
 		}
 	}
 }

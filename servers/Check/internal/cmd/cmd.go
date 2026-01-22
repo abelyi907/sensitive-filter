@@ -6,6 +6,7 @@ import (
 	"Server/framework/log"
 	"Server/framework/rest/request"
 	"Server/framework/utils"
+	"Server/framework/validate"
 	"context"
 	"crypto/tls"
 	"fmt"
@@ -98,7 +99,8 @@ func InitCache(ctx *gin.Context) {
 func Run(cfg app.Config, r *gin.Engine) {
 	ctx := request.CreateCtx()
 	InitCache(ctx)
-
+	validate.RegisterValidation()
+	validate.Init()
 	// 创建监听
 	ln, err := reuse.Listen("tcp", ":"+cfg.Port)
 	if err != nil {

@@ -18,6 +18,7 @@ import (
 	"Server/framework/utils"
 	"Server/framework/validate"
 	"errors"
+	"fmt"
 	"reflect"
 
 	"github.com/getsentry/sentry-go"
@@ -161,7 +162,7 @@ func pickRequest(ctx *gin.Context, paramType reflect.Type) any {
 	} else if ctx.Request.Method == "POST" || ctx.Request.Method == "PUT" {
 		err = ctx.ShouldBindBodyWith(param, binding.JSON)
 	}
-
+	fmt.Println("aaa")
 	errorInfo := utils.GetValidMsg(validate.Entity.Struct(param), param) // 处理错误信息
 	if errorInfo != "" {
 		response.InvalidParams(ctx, errors.New(errorInfo))
