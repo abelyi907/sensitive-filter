@@ -1,4 +1,4 @@
-package dao
+package sdao
 
 type ReqRequestLog struct {
 	UserId        uint   `json:"user_id" form:"user_id"`
