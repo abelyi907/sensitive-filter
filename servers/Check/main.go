@@ -1,9 +1,7 @@
 /**
  * @Author: Abel
  * @Date: 2023/8/28 13:19
- * @Description: 开放平台服务器
- *
- * Copyright (c) 2023 by MK Game Studio, All Rights Reserved.
+ * @Description: 平台服务器
  */
 package main
 

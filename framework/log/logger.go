@@ -1,7 +1,6 @@
 package log
 
 import (
-	"fmt"
 	"os"
 	"sync"
 	"time"
@@ -120,26 +119,25 @@ func setupLogger(writer *logWriter, logLevel string, logPath string, logCount ui
 
 // 输出调试信息
 func (writer *logWriter) debug(param string, args ...any) {
-
-	fmt.Println(fmt.Sprintf(getNowStr()+" Debug "+param, args...))
+	//fmt.Println(fmt.Sprintf("DEBUG "+getNowStr()+" "+param, args...))
 	writer.File.Debugf(param, args...)
 }
 
 // 输出普通信息
 func (writer *logWriter) info(param string, args ...any) {
-	fmt.Println(fmt.Sprintf(getNowStr()+" Info "+param, args...))
+	//fmt.Println(fmt.Sprintf("INFO "+getNowStr()+" "+param, args...))
 	writer.File.Infof(param, args...)
 }
 
 // 输出警告信息
 func (writer *logWriter) warn(param string, args ...any) {
-	fmt.Println(fmt.Sprintf(getNowStr()+" Warn "+param, args...))
+	//fmt.Println(fmt.Sprintf("WARN "+getNowStr()+" "+param, args...))
 	writer.File.Warnf(param, args...)
 }
 
 // 输出致命错误
 func (writer *logWriter) fatal(param string, args ...any) {
-	fmt.Println(fmt.Sprintf(getNowStr()+" Fatal "+param, args...))
+	//fmt.Println(fmt.Sprintf("FATAL "+getNowStr()+" "+param, args...))
 	writer.File.Infof(param, args...)
 }
 
