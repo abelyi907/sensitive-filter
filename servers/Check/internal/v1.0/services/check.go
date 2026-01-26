@@ -24,18 +24,26 @@ var SensitiveChecker *SensitiveWordChecker
 
 // 创建新的敏感词检查器
 func (swc *SensitiveWordChecker) New() *SensitiveWordChecker {
-	return &SensitiveWordChecker{
+	temp := &SensitiveWordChecker{
 		root: &TrieNode{
 			children: make(map[rune]*TrieNode),
 			isEnd:    false,
 		},
 	}
+	return temp
+}
+
+// 统一对待处理文件进行处理
+func (swc *SensitiveWordChecker) format(text string) string {
+	text = strings.ToLower(text)
+	text = strings.TrimSpace(strings.ToLower(text))
+	return text
 }
 
 // 添加敏感词到字典树
 func (swc *SensitiveWordChecker) Insert(word string) {
 	node := swc.root
-	word = strings.TrimSpace(strings.ToLower(word))
+	word = swc.format(word)
 	if word == "" {
 		return
 	}
@@ -52,9 +60,41 @@ func (swc *SensitiveWordChecker) Insert(word string) {
 	node.isEnd = true
 }
 
+// 热重载文件
+func (swc *SensitiveWordChecker) hotReload(filePath string) {
+	for {
+		fileInfo, err := os.Stat(filePath)
+		if err != nil {
+			//log.Printf("无法获取文件信息: %v\n", err)
+			time.Sleep(time.Second * 1)
+			continue
+		}
+		modTime := fileInfo.ModTime()
+		time.Sleep(time.Second * 2)
+		newFileInfo, err := os.Stat(filePath)
+		if err != nil {
+			//log.Printf("无法获取文件信息: %v\n", err)
+			continue
+		}
+		newModTime := newFileInfo.ModTime()
+		if modTime != newModTime {
+			log.Println("敏感词库已更新，重新加载词库...")
+			swcNew := SensitiveChecker.New()
+			err = swcNew.LoadFromFileByLine(filePath)
+			if err != nil {
+				//log.Printf("加载敏感词库变化后重新加载失败: %v\n", err)
+				continue
+			}
+
+			// 更新当前实例的所有字段，确保指针正确指向新的数据
+			swc.root = swcNew.root
+		}
+	}
+}
+
 // 检查文本是否包含敏感词
 func (swc *SensitiveWordChecker) Contains(text string) bool {
-	text = strings.ToLower(text)
+	text = swc.format(text)
 	runes := []rune(text)
 
 	for i := 0; i < len(runes); i++ {
@@ -81,7 +121,7 @@ func (swc *SensitiveWordChecker) Contains(text string) bool {
 // 找到文本中所有的敏感词
 func (swc *SensitiveWordChecker) FindAll(text string) []string {
 	var foundWords []string
-	text = strings.ToLower(text)
+	text = swc.format(text)
 	runes := []rune(text)
 
 	for i := 0; i < len(runes); i++ {
@@ -109,7 +149,7 @@ func (swc *SensitiveWordChecker) FindAll(text string) []string {
 }
 
 // 从文件加载敏感词列表，每行一个敏感词
-func (swc *SensitiveWordChecker) LoadFromFile(filepath string) error {
+func (swc *SensitiveWordChecker) LoadFromFileByLine(filepath string) error {
 	file, err := os.Open(filepath)
 	if err != nil {
 		return err
@@ -174,40 +214,11 @@ func (swc *SensitiveWordChecker) Replace(text string, replacement rune) string {
 
 // 从文本文件中加载敏感词库,监察库中的内容有变化时，重新加载
 func (swc *SensitiveWordChecker) LoadFromTextFile(filepath string) {
-	err := swc.LoadFromFile(filepath)
+	err := swc.LoadFromFileByLine(filepath)
 	if err != nil {
 		log.Printf("加载敏感词库失败: %v\n", err)
 		return
 	}
 	// 监控词库变化，若词库有变化，则重新加载
-	go func() {
-		for {
-			fileInfo, err := os.Stat(filepath)
-			if err != nil {
-				log.Printf("无法获取文件信息: %v\n", err)
-				continue
-			}
-			modTime := fileInfo.ModTime()
-			time.Sleep(time.Second * 2)
-			newFileInfo, err := os.Stat(filepath)
-			if err != nil {
-				log.Printf("无法获取文件信息: %v\n", err)
-				continue
-			}
-			newModTime := newFileInfo.ModTime()
-			if modTime != newModTime {
-				log.Println("敏感词库已更新，重新加载词库...")
-				// 复制一颗树出来，加载完成后，再赋给原树，避免加载过程中出现错误，防止并发访问
-				swcNew := SensitiveChecker.New()
-				err = swcNew.LoadFromFile(filepath)
-				if err != nil {
-					log.Printf("加载敏感词库变化后重新加载失败: %v\n", err)
-					continue
-				}
-				// 赋给原树
-				swc = swcNew
-			}
-		}
-	}()
-
+	go swc.hotReload(filepath)
 }

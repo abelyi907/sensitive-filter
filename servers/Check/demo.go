@@ -9,14 +9,22 @@ import (
 
 func main() {
 	// 创建敏感词检查器
+	filePath := "D:/abel/mygit/sensitive-check/document/敏感词库.txt"
 	checker := services.SensitiveChecker.New()
 	// 从文件加载敏感词库
-	checker.LoadFromTextFile("D:/abel/mygit/sensitive-check/document/敏感词库.txt")
+	checker.LoadFromTextFile(filePath)
 
 	// 测试文本
 	testText := "这是一个包含色情和暴力内容的文本，涉及信息。"
-	//testText = strings.Repeat(testText, 2048)
-	fmt.Printf("测试文本长度: %d byte\n", len(testText))
+
+	for {
+		replacedText := checker.Replace(testText, '*')
+		fmt.Printf("替换后的文本: %s\n", replacedText)
+		time.Sleep(time.Second * 1)
+	}
+
+	////testText = strings.Repeat(testText, 2048)
+	//fmt.Printf("测试文本长度: %d byte\n", len(testText))
 
 	// 检查是否包含敏感词
 	//hasSensitive := checker.Contains(testText)
@@ -36,11 +44,5 @@ func main() {
 	//}()()
 
 	// 替换敏感词
-
-	for {
-		replacedText := checker.Replace(testText, '*')
-		fmt.Printf("替换后的文本: %s\n", replacedText)
-		time.Sleep(time.Second * 1)
-	}
 
 }
