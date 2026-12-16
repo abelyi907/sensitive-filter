@@ -25,8 +25,8 @@ type trieOutput struct {
 
 // TrieNode 字典树节点（兼容旧版 API 测试）
 type TrieNode struct {
-	children map[rune]*TrieNode
-	isEnd    bool   // 当前节点是否为某一敏感词的结尾
+	children    map[rune]*TrieNode
+	isEnd       bool // 当前节点是否为某一敏感词的结尾
 	isHomophone bool // 当前节点是否为谐音词结尾
 
 	// Aho-Corasick 字段（惰性构建）
@@ -180,14 +180,14 @@ func (ac *ahoCorasick) matchAll(text string) []matchResult {
 // ============================================================================
 
 type pinyinCache struct {
-	mu      sync.RWMutex
-	simple  map[string]string   // text -> pinyin
-	mapped  map[string]pyEntry  // text -> (pinyin, posMap)
+	mu     sync.RWMutex
+	simple map[string]string  // text -> pinyin
+	mapped map[string]pyEntry // text -> (pinyin, posMap)
 }
 
 type pyEntry struct {
-	pinyin  string
-	posMap  []int
+	pinyin string
+	posMap []int
 }
 
 func newPinyinCache() *pinyinCache {
@@ -235,6 +235,193 @@ var pinyinArgs = pinyin.Args{
 	Separator: "",
 }
 
+// pinyinSep 拼音音节边界分隔符（Unicode 私用区字符，避免与用户文本中的空格/标点冲突）
+const pinyinSep = '\uE000'
+
+// pinyinUnit 一个拼音匹配单元：拼音音节或无法切分的原始片段
+type pinyinUnit struct {
+	text      string
+	positions []int // 与 text 的 rune 一一对应，记录原文本 rune 下标
+}
+
+var (
+	pinyinSyllableOnce   sync.Once
+	pinyinSyllableSet    map[string]struct{}
+	pinyinMaxSyllableLen int
+)
+
+// loadPinyinSyllables 惰性构建合法拼音音节集合，用于切分未加声调的连续拼音字母
+func loadPinyinSyllables() {
+	pinyinSyllableOnce.Do(func() {
+		set := make(map[string]struct{}, 512)
+		args := pinyinArgs
+		args.Heteronym = true
+		maxLen := 0
+		for r := range pinyin.PinyinDict {
+			for _, py := range pinyin.SinglePinyin(rune(r), args) {
+				if py == "" {
+					continue
+				}
+				ascii := true
+				for _, c := range py {
+					if c < 'a' || c > 'z' {
+						ascii = false
+						break
+					}
+				}
+				if !ascii {
+					continue
+				}
+				set[py] = struct{}{}
+				if len(py) > maxLen {
+					maxLen = len(py)
+				}
+			}
+		}
+		pinyinSyllableSet = set
+		pinyinMaxSyllableLen = maxLen
+	})
+}
+
+// segmentPinyinLetters 将连续小写字母切分为合法拼音音节；无法完整切分时返回 false
+func segmentPinyinLetters(run string, startIdx int) ([]pinyinUnit, bool) {
+	loadPinyinSyllables()
+
+	n := len(run)
+	if n == 0 {
+		return nil, false
+	}
+
+	// DP：can[i] 表示 run[i:] 能否完整切分为合法音节，优先取较长音节
+	can := make([]bool, n+1)
+	choice := make([]int, n)
+	can[n] = true
+	for i := n - 1; i >= 0; i-- {
+		maxLen := pinyinMaxSyllableLen
+		if n-i < maxLen {
+			maxLen = n - i
+		}
+		for l := maxLen; l >= 1; l-- {
+			if !can[i+l] {
+				continue
+			}
+			if _, ok := pinyinSyllableSet[run[i:i+l]]; ok {
+				can[i] = true
+				choice[i] = l
+				break
+			}
+		}
+	}
+	if !can[0] {
+		return nil, false
+	}
+
+	units := make([]pinyinUnit, 0, n/2+1)
+	for i := 0; i < n; {
+		l := choice[i]
+		syl := run[i : i+l]
+		positions := make([]int, l)
+		for j := 0; j < l; j++ {
+			positions[j] = startIdx + i + j
+		}
+		units = append(units, pinyinUnit{text: syl, positions: positions})
+		i += l
+	}
+	return units, true
+}
+
+// buildPinyinUnits 将文本转换为拼音单元序列：中文转拼音，连续拼音字母按音节切分，其余字符保留原样
+func buildPinyinUnits(text string) []pinyinUnit {
+	if text == "" {
+		return nil
+	}
+	runes := []rune(text)
+	units := make([]pinyinUnit, 0, len(runes))
+
+	for i := 0; i < len(runes); i++ {
+		r := runes[i]
+
+		if isChinese(r) {
+			pys := pinyin.SinglePinyin(r, pinyinArgs)
+			if len(pys) > 0 && pys[0] != "" {
+				syl := pys[0]
+				positions := make([]int, utf8.RuneCountInString(syl))
+				for j := range positions {
+					positions[j] = i
+				}
+				units = append(units, pinyinUnit{text: syl, positions: positions})
+			} else {
+				units = append(units, pinyinUnit{text: string(r), positions: []int{i}})
+			}
+			continue
+		}
+
+		if r >= 'a' && r <= 'z' {
+			start := i
+			for i+1 < len(runes) && runes[i+1] >= 'a' && runes[i+1] <= 'z' {
+				i++
+			}
+			run := string(runes[start : i+1])
+			if seg, ok := segmentPinyinLetters(run, start); ok {
+				units = append(units, seg...)
+			} else {
+				positions := make([]int, len(runes[start:i+1]))
+				for j := range positions {
+					positions[j] = start + j
+				}
+				units = append(units, pinyinUnit{text: run, positions: positions})
+			}
+			continue
+		}
+
+		units = append(units, pinyinUnit{text: string(r), positions: []int{i}})
+	}
+	return units
+}
+
+// joinPinyinUnits 用音节分隔符拼接拼音单元，首尾也带分隔符，防止跨音节/半个音节的误匹配
+func joinPinyinUnits(units []pinyinUnit, withMapping bool) (string, []int) {
+	if len(units) == 0 {
+		return "", nil
+	}
+
+	var b strings.Builder
+	var posMap []int
+	if withMapping {
+		posMap = make([]int, 0, len(units)*4)
+	}
+
+	writeSep := func() {
+		b.WriteRune(pinyinSep)
+		if withMapping {
+			posMap = append(posMap, -1)
+		}
+	}
+
+	writeSep()
+	for _, u := range units {
+		idx := 0
+		for _, r := range u.text {
+			b.WriteRune(r)
+			if withMapping {
+				if idx < len(u.positions) {
+					posMap = append(posMap, u.positions[idx])
+				} else {
+					posMap = append(posMap, -1)
+				}
+			}
+			idx++
+		}
+		writeSep()
+	}
+	return b.String(), posMap
+}
+
+// stripPinyinSep 去掉匹配结果中的音节分隔符
+func stripPinyinSep(s string) string {
+	return strings.ReplaceAll(s, string(pinyinSep), "")
+}
+
 // isChinese 判断字符是否为中文字符
 func isChinese(char rune) bool {
 	return char >= '\u4e00' && char <= '\u9fff'
@@ -250,65 +437,15 @@ func isPureChinese(s string) bool {
 	return true
 }
 
-// textToPinyin 将文本转换为拼音字符串（使用缓存）
+// textToPinyin 将文本转换为带音节分隔符的拼音字符串
 func textToPinyin(text string) string {
-	if text == "" {
-		return text
-	}
-	// 如果没有中文，无需转换
-	hasChinese := false
-	for _, r := range text {
-		if isChinese(r) {
-			hasChinese = true
-			break
-		}
-	}
-	if !hasChinese {
-		return text
-	}
-
-	pinyinParts := pinyin.LazyConvert(text, &pinyinArgs)
-	if len(pinyinParts) == 0 {
-		return text
-	}
-
-	var result strings.Builder
-	result.Grow(len(text))
-	pyIndex := 0
-	for _, char := range text {
-		if isChinese(char) && pyIndex < len(pinyinParts) {
-			result.WriteString(pinyinParts[pyIndex])
-			pyIndex++
-		} else {
-			result.WriteRune(char)
-		}
-	}
-	return result.String()
+	s, _ := joinPinyinUnits(buildPinyinUnits(text), false)
+	return s
 }
 
-// textToPinyinWithMapping 将文本转换为拼音，并返回拼音到原文位置的映射
+// textToPinyinWithMapping 将文本转换为拼音，并返回拼音到原文位置的映射（分隔符位置为 -1）
 func textToPinyinWithMapping(text string) (string, []int) {
-	runes := []rune(text)
-	pinyinParts := pinyin.LazyConvert(text, &pinyinArgs)
-
-	var buf strings.Builder
-	positionMap := make([]int, 0, len(runes))
-	pyIndex := 0
-
-	for i, char := range runes {
-		if isChinese(char) && pyIndex < len(pinyinParts) {
-			py := pinyinParts[pyIndex]
-			for j := 0; j < len(py); j++ {
-				positionMap = append(positionMap, i)
-			}
-			buf.WriteString(py)
-			pyIndex++
-		} else {
-			positionMap = append(positionMap, i)
-			buf.WriteRune(char)
-		}
-	}
-	return buf.String(), positionMap
+	return joinPinyinUnits(buildPinyinUnits(text), true)
 }
 
 // ============================================================================
@@ -368,13 +505,13 @@ var martianMap = map[string]string{
 
 	"稀饭": "喜欢", "神马": "什么", "虾米": "什么",
 	"酱紫": "这样子",
-	"表": "不要", "造": "知道", "晓得": "知道",
+	"表":  "不要", "造": "知道", "晓得": "知道",
 	"灰常": "非常",
-	"粉": "很", "素": "是", "系": "是",
+	"粉":  "很", "素": "是", "系": "是",
 	"木有": "没有", "米有": "没有",
 	"肿么": "怎么", "为神马": "为什么",
 	"童鞋": "同学",
-	"淫": "人", "银": "人",
+	"淫":  "人", "银": "人",
 	"盆友": "朋友",
 	"粑粑": "爸爸", "麻咪": "妈妈",
 	"北鼻": "baby", "达令": "darling",
@@ -425,7 +562,7 @@ func normalizeMartian(text string) string {
 // ============================================================================
 
 var (
-	martianMu      sync.RWMutex
+	martianMu sync.RWMutex
 )
 
 // AddMartianMapping 添加自定义火星文映射
@@ -585,6 +722,7 @@ func (swc *SensitiveWordChecker) Insert(word string) {
 	swc.ac.insert(word, false)
 
 	// 纯中文词同时插入拼音形式用于谐音匹配
+	// 拼音以音节分隔符包裹，避免跨音节误匹配（如 赌技 du/ji 命中 度假 du/jia）
 	if swc.homophoneMode && isPureChinese(word) {
 		pinyinStr := textToPinyin(word)
 		if pinyinStr != "" {
@@ -667,7 +805,7 @@ func (swc *SensitiveWordChecker) FindAll(text string) []string {
 				node = child
 				matchedRunes = append(matchedRunes, pinyinRunes[j])
 				if node.isEnd && node.isHomophone && !hasPositionOverlap(matchedPositions, i, j) {
-					found = append(found, string(matchedRunes))
+					found = append(found, stripPinyinSep(string(matchedRunes)))
 					markMatchedPositions(matchedPositions, i, j)
 					break
 				}
@@ -723,11 +861,14 @@ func (swc *SensitiveWordChecker) Replace(text string, replacement rune) string {
 				if node.isEnd && node.isHomophone {
 					for k := i; k < i+matchedLen && k < len(positionMap); k++ {
 						cleanedPos := positionMap[k]
+						if cleanedPos < 0 {
+							continue // 音节分隔符占位，不对应原文位置
+						}
 						pos := cleanedPos
 						if swc.deformMode && cleanedPos < len(deformPosMap) {
 							pos = deformPosMap[cleanedPos]
 						}
-						if pos < textLen {
+						if pos >= 0 && pos < textLen {
 							replacePos[pos] = true
 						}
 					}

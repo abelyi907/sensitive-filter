@@ -966,18 +966,57 @@ func TestReplaceWithMultipleMatches(t *testing.T) {
 	}
 }
 
-//func TestPingying(t *testing.T) {
-//	defer Init()()
-//	checker := SensitiveChecker.New()
-//	checker.EnableHomophoneMode()
-//	checker.Insert("赌技")
-//	if !checker.Contains("我在度假区里") {
-//		t.Error("不应该有拼音")
-//	}
-//
-//}
+func TestPingying(t *testing.T) {
+	defer Init()()
+	checker := SensitiveChecker.New()
+	checker.EnableHomophoneMode()
+	checker.Insert("赌技")
+	if checker.Contains("我在度假区里") {
+		t.Error("不应该有拼音")
+	}
 
-// TestHomophoneWithDeformDisabled 谐音模式下禁用变形模式
+}
+
+// TestHomophoneSyllableBoundary 验证谐音匹配按完整拼音音节边界判断，不跨音节误报
+func TestHomophoneSyllableBoundary(t *testing.T) {
+	defer Init()()
+	checker := SensitiveChecker.New()
+	checker.EnableHomophoneMode()
+	checker.Insert("赌技") // du ji
+	checker.Insert("读宽") // du kuan
+
+	testCases := []struct {
+		text     string
+		expected bool
+	}{
+		{"我在度假区里", false},    // du jia 不应命中 du ji
+		{"dujia", false},     // 连续拼音串也不应跨音节命中
+		{"duji", true},       // 完整拼音命中
+		{"du ji", true},      // 空格分隔的拼音命中
+		{"这是堵机", true},       // 谐音汉字命中
+		{"这是度假", false},      // 原文不含敏感词
+		{"这是读宽", true},       // 原文命中
+		{"这是dukuan", true},   // 完整拼音命中
+		{"这是xdukuan", false}, // 前缀字母无法成音节时整段不匹配
+	}
+
+	for _, tc := range testCases {
+		result := checker.Contains(tc.text)
+		if result != tc.expected {
+			t.Errorf("文本 '%s' 期望 %v, 实际 %v", tc.text, tc.expected, result)
+		}
+	}
+
+	// 不应误报的文本应原样返回
+	if got := checker.Replace("我在度假区里", '*'); got != "我在度假区里" {
+		t.Errorf("度假不应被替换, 实际 '%s'", got)
+	}
+	// 谐音命中时替换正确（只替换对应原文位置）
+	if got := checker.Replace("这是堵机内容", '*'); got != "这是**内容" {
+		t.Errorf("期望 '这是**内容', 实际 '%s'", got)
+	}
+}
+
 func TestHomophoneWithDeformDisabled(t *testing.T) {
 	defer Init()()
 	checker := SensitiveChecker.New()
