@@ -78,7 +78,6 @@ func (ac *ahoCorasick) build() {
 		return
 	}
 
-	// BFS 队列
 	queue := make([]*TrieNode, 0, 64)
 
 	// 根节点的直接子节点 fail 指向根
